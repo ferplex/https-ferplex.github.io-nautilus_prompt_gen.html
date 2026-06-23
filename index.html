@@ -1,0 +1,432 @@
+
+<style>
+:root { --neon: #00f5ff; --neon2: #bf00ff; --bg: #0a0a0f; --card: #111118; --border: #1e1e2e; --text: #e0e0f0; --muted: #666688; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: transparent; color: var(--text); font-family: var(--font-sans), monospace; }
+
+.forge-wrap { padding: 1rem 0; }
+
+.forge-header { text-align: center; padding: 1.2rem 0 0.5rem; }
+.forge-logo { font-size: 11px; letter-spacing: 6px; color: var(--muted); text-transform: uppercase; }
+.forge-title { font-size: 22px; font-weight: 500; background: linear-gradient(90deg, #00f5ff, #bf00ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin: 4px 0 2px; }
+.forge-sub { font-size: 12px; color: var(--muted); letter-spacing: 2px; }
+
+.tabs { display: flex; gap: 0; border-bottom: 1px solid #1e1e2e; margin: 1.2rem 0 0; }
+.tab-btn { flex: 1; padding: 10px 6px; background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; letter-spacing: 1px; text-transform: uppercase; border-bottom: 2px solid transparent; transition: all .2s; }
+.tab-btn.active { color: var(--neon); border-bottom-color: var(--neon); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+
+.tab-panel { display: none; padding: 1rem 0; }
+.tab-panel.active { display: block; }
+
+.field-group { margin-bottom: 1rem; }
+.field-label { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; display: block; }
+.forge-input, .forge-select, .forge-textarea {
+  width: 100%; padding: 9px 12px; background: #0d0d16; border: 1px solid #1e1e2e;
+  color: var(--text); font-size: 13px; border-radius: 6px; font-family: inherit;
+  transition: border .2s;
+}
+.forge-input:focus, .forge-select:focus, .forge-textarea:focus { outline: none; border-color: var(--neon); }
+.forge-select { appearance: none; cursor: pointer; }
+.forge-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.generate-btn {
+  width: 100%; padding: 11px; border: 1px solid var(--neon);
+  background: rgba(0,245,255,0.05); color: var(--neon);
+  font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+  cursor: pointer; border-radius: 6px; font-family: inherit;
+  transition: all .2s; margin-top: 4px;
+}
+.generate-btn:hover { background: rgba(0,245,255,0.12); }
+.generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.output-box {
+  margin-top: 1rem; background: #0d0d16; border: 1px solid #1e1e2e;
+  border-radius: 6px; padding: 12px; min-height: 80px; display: none; position: relative;
+}
+.output-box.visible { display: block; }
+.output-text { font-size: 13px; line-height: 1.7; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+.output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.output-label { font-size: 10px; letter-spacing: 2px; color: var(--neon); text-transform: uppercase; }
+.copy-btn {
+  background: none; border: 1px solid #1e1e2e; color: var(--muted);
+  font-size: 10px; padding: 3px 8px; cursor: pointer; border-radius: 4px; font-family: inherit;
+  transition: all .2s;
+}
+.copy-btn:hover { border-color: var(--neon); color: var(--neon); }
+
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--neon); display: inline-block; animation: pulse 1.5s infinite; margin-right: 6px; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.status-line { font-size: 11px; color: var(--muted); display: flex; align-items: center; margin-bottom: 8px; }
+
+.hashtag-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hashtag { background: rgba(191,0,255,0.1); border: 1px solid rgba(191,0,255,0.3); color: #bf00ff; font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+
+.divider { border: none; border-top: 1px solid #1e1e2e; margin: 1rem 0; }
+
+.type-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 1rem; }
+.type-card {
+  padding: 8px 4px; background: #0d0d16; border: 1px solid #1e1e2e;
+  border-radius: 6px; text-align: center; cursor: pointer; transition: all .2s;
+}
+.type-card.sel { border-color: var(--neon); background: rgba(0,245,255,0.06); }
+.type-card .type-ico { font-size: 18px; display: block; margin-bottom: 2px; color: var(--muted); }
+.type-card.sel .type-ico { color: var(--neon); }
+.type-card .type-name { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.type-card.sel .type-name { color: var(--neon); }
+
+.err-box { background: rgba(255,50,50,0.08); border: 1px solid rgba(255,50,50,0.3); border-radius: 6px; padding: 10px 12px; margin-top: 8px; font-size: 12px; color: #ff6b6b; display: none; }
+.err-box.visible { display: block; }
+</style>
+
+<div class="forge-wrap">
+  <div class="forge-header">
+    <div class="forge-logo">Nautilus Lab</div>
+    <div class="forge-title">PROMPT FORGE SYSTEM</div>
+    <div class="forge-sub">AI · CONTENT · CREATION</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('prompt')">🔮 Prompts</button>
+    <button class="tab-btn" onclick="switchTab('desc')">📺 Descripción</button>
+    <button class="tab-btn" onclick="switchTab('hash')">🏷️ Hashtags</button>
+  </div>
+
+  <div id="tab-prompt" class="tab-panel active">
+    <div class="field-group">
+      <span class="field-label">Tipo de contenido</span>
+      <div class="type-selector">
+        <div class="type-card sel" onclick="selectType(this,'imagen')" data-val="imagen"><span class="type-ico"><i class="ti ti-photo" aria-hidden="true"></i></span><span class="type-name">Imagen</span></div>
+        <div class="type-card" onclick="selectType(this,'video')" data-val="video"><span class="type-ico"><i class="ti ti-video" aria-hidden="true"></i></span><span class="type-name">Video</span></div>
+        <div class="type-card" onclick="selectType(this,'personaje')" data-val="personaje"><span class="type-ico"><i class="ti ti-user" aria-hidden="true"></i></span><span class="type-name">Personaje</span></div>
+        <div class="type-card" onclick="selectType(this,'escena')" data-val="escena"><span class="type-ico"><i class="ti ti-building" aria-hidden="true"></i></span><span class="type-name">Escena</span></div>
+        <div class="type-card" onclick="selectType(this,'logo')" data-val="logo"><span class="type-ico"><i class="ti ti-hexagon" aria-hidden="true"></i></span><span class="type-name">Logo</span></div>
+        <div class="type-card" onclick="selectType(this,'manga')" data-val="manga"><span class="type-ico"><i class="ti ti-book" aria-hidden="true"></i></span><span class="type-name">Manga</span></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field-group">
+        <label class="field-label">Estilo visual</label>
+        <select class="forge-select" id="p-estilo">
+          <option>Cyberpunk neon</option>
+          <option>Anime shonen</option>
+          <option>Voxel 3D</option>
+          <option>Pixel art retro</option>
+          <option>Dark fantasy</option>
+          <option>Synthwave</option>
+          <option>Lo-fi aesthetic</option>
+          <option>Hyperrealista</option>
+          <option>Manga B&W</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Calidad / Render</label>
+        <select class="forge-select" id="p-calidad">
+          <option>4K ultra detailed</option>
+          <option>8K cinematic</option>
+          <option>Masterpiece quality</option>
+          <option>Concept art</option>
+          <option>Sketch lineart</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Descripción de la idea</label>
+      <textarea class="forge-textarea" id="p-idea" placeholder="Ej: chica cyberpunk con katana en Neo-Kyoto bajo la lluvia neon..."></textarea>
+    </div>
+    <div class="row2">
+      <div class="field-group">
+        <label class="field-label">Idioma del prompt</label>
+        <select class="forge-select" id="p-idioma">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Longitud</label>
+        <select class="forge-select" id="p-longitud">
+          <option>Corto (50 palabras)</option>
+          <option selected>Medio (100 palabras)</option>
+          <option>Largo (150+ palabras)</option>
+        </select>
+      </div>
+    </div>
+    <button class="generate-btn" id="btn-prompt" onclick="generatePrompt()">⚡ GENERAR PROMPT</button>
+    <div class="err-box" id="err-prompt"></div>
+    <div class="output-box" id="out-prompt">
+      <div class="output-header">
+        <span class="output-label"><span class="status-dot"></span>Prompt generado</span>
+        <button class="copy-btn" onclick="copyOut('out-prompt-text')">copiar</button>
+      </div>
+      <div class="output-text" id="out-prompt-text"></div>
+    </div>
+  </div>
+
+  <div id="tab-desc" class="tab-panel">
+    <div class="field-group">
+      <label class="field-label">Título del video</label>
+      <input class="forge-input" id="d-titulo" placeholder="Ej: CIBER KATANA EP.1 - El Despertar del Kraken" />
+    </div>
+    <div class="row2">
+      <div class="field-group">
+        <label class="field-label">Género / Categoría</label>
+        <select class="forge-select" id="d-genero">
+          <option>Anime / Manga</option>
+          <option>Gaming retro</option>
+          <option>Cyberpunk</option>
+          <option>Tech / Dev</option>
+          <option>Música / Beats</option>
+          <option>Fútbol / Deportes</option>
+          <option>Tutorial</option>
+          <option>Vlog</option>
+          <option>Sci-Fi</option>
+          <option>Lo-fi</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Duración del video</label>
+        <select class="forge-select" id="d-duracion">
+          <option>Short / Reel (menos de 1 min)</option>
+          <option>Corto (1-5 min)</option>
+          <option>Medio (5-15 min)</option>
+          <option>Largo (15-30 min)</option>
+          <option>Episodio (30-60 min)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">De qué trata (resumen breve)</label>
+      <textarea class="forge-textarea" id="d-resumen" placeholder="Ej: primer episodio de mi novela cyberpunk, intro al mundo de Neo-Kyoto y los personajes principales..."></textarea>
+    </div>
+    <div class="row2">
+      <div class="field-group">
+        <label class="field-label">Canal / Red social</label>
+        <select class="forge-select" id="d-red">
+          <option>YouTube</option>
+          <option>TikTok</option>
+          <option>Instagram</option>
+          <option>Facebook</option>
+          <option>Twitch</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Idioma descripción</label>
+        <select class="forge-select" id="d-idioma">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Links a incluir (uno por línea)</label>
+      <textarea class="forge-textarea" id="d-links" style="min-height:60px" placeholder="https://ferplex.github.io/neon-v/&#10;https://nautilulab.gumroad.com"></textarea>
+    </div>
+    <button class="generate-btn" id="btn-desc" onclick="generateDesc()">⚡ GENERAR DESCRIPCIÓN</button>
+    <div class="err-box" id="err-desc"></div>
+    <div class="output-box" id="out-desc">
+      <div class="output-header">
+        <span class="output-label"><span class="status-dot"></span>Descripción lista</span>
+        <button class="copy-btn" onclick="copyOut('out-desc-text')">copiar</button>
+      </div>
+      <div class="output-text" id="out-desc-text"></div>
+    </div>
+  </div>
+
+  <div id="tab-hash" class="tab-panel">
+    <div class="field-group">
+      <label class="field-label">Tema del contenido</label>
+      <input class="forge-input" id="h-tema" placeholder="Ej: anime cyberpunk, retro gaming, beats lofi..." />
+    </div>
+    <div class="row2">
+      <div class="field-group">
+        <label class="field-label">Plataforma</label>
+        <select class="forge-select" id="h-plat">
+          <option>YouTube</option>
+          <option>TikTok</option>
+          <option>Instagram</option>
+          <option>Twitter / X</option>
+          <option>General</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Cantidad</label>
+        <select class="forge-select" id="h-cant">
+          <option>10 hashtags</option>
+          <option selected>20 hashtags</option>
+          <option>30 hashtags</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Idioma</label>
+      <select class="forge-select" id="h-idioma">
+        <option value="mix">Mix ES/EN</option>
+        <option value="es">Solo Español</option>
+        <option value="en">Solo English</option>
+      </select>
+    </div>
+    <button class="generate-btn" id="btn-hash" onclick="generateHash()">⚡ GENERAR HASHTAGS</button>
+    <div class="err-box" id="err-hash"></div>
+    <div class="output-box" id="out-hash">
+      <div class="output-header">
+        <span class="output-label"><span class="status-dot"></span>Hashtags</span>
+        <button class="copy-btn" onclick="copyOut('out-hash-text')">copiar</button>
+      </div>
+      <div class="output-text" id="out-hash-text"></div>
+      <div class="hashtag-preview" id="hash-visual"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selType = 'imagen';
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function selectType(el, val) {
+  document.querySelectorAll('.type-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  selType = val;
+}
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = loading;
+  btn.textContent = loading ? '⏳ GENERANDO...' : '⚡ GENERAR ' + (btnId === 'btn-prompt' ? 'PROMPT' : btnId === 'btn-desc' ? 'DESCRIPCIÓN' : 'HASHTAGS');
+}
+
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('visible');
+  setTimeout(() => el.classList.remove('visible'), 6000);
+}
+
+async function callClaude(systemPrompt, userMsg) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  if (!resp.ok) throw new Error('API error ' + resp.status);
+  const data = await resp.json();
+  return data.content.find(b => b.type === 'text')?.text || '';
+}
+
+async function generatePrompt() {
+  const idea = document.getElementById('p-idea').value.trim();
+  if (!idea) { showErr('err-prompt', 'Escribe una descripción de tu idea primero.'); return; }
+  setLoading('btn-prompt', true);
+  document.getElementById('out-prompt').classList.remove('visible');
+  try {
+    const idioma = document.getElementById('p-idioma').value;
+    const estilo = document.getElementById('p-estilo').value;
+    const calidad = document.getElementById('p-calidad').value;
+    const longitud = document.getElementById('p-longitud').value;
+    const system = `Eres un experto en prompts para generación de imágenes/video con IA (Stable Diffusion, Midjourney, InvokeAI, Flux, DALL-E). 
+Genera prompts optimizados, técnicos y creativos. Responde SOLO con el prompt, sin explicaciones ni comillas. Idioma del prompt: ${idioma === 'en' ? 'English' : 'Español'}.`;
+    const user = `Genera un prompt de ${longitud} para: ${selType}.
+Estilo: ${estilo}. Calidad: ${calidad}.
+Idea base: ${idea}
+Incluye: composición, iluminación, colores, estilo artístico, detalles técnicos de render.`;
+    const result = await callClaude(system, user);
+    document.getElementById('out-prompt-text').textContent = result;
+    document.getElementById('out-prompt').classList.add('visible');
+  } catch(e) {
+    showErr('err-prompt', 'Error al conectar con la IA. Intenta de nuevo.');
+  }
+  setLoading('btn-prompt', false);
+}
+
+async function generateDesc() {
+  const titulo = document.getElementById('d-titulo').value.trim();
+  const resumen = document.getElementById('d-resumen').value.trim();
+  if (!titulo) { showErr('err-desc', 'Agrega el título del video primero.'); return; }
+  setLoading('btn-desc', true);
+  document.getElementById('out-desc').classList.remove('visible');
+  try {
+    const genero = document.getElementById('d-genero').value;
+    const duracion = document.getElementById('d-duracion').value;
+    const red = document.getElementById('d-red').value;
+    const idioma = document.getElementById('d-idioma').value;
+    const linksRaw = document.getElementById('d-links').value.trim();
+    const links = linksRaw ? linksRaw.split('\n').filter(l => l.trim()) : [];
+    const linksStr = links.length ? '\nLinks a incluir:\n' + links.map(l => '🔗 ' + l).join('\n') : '';
+    const system = `Eres un experto en marketing de contenidos y SEO para ${red}. 
+Generas descripciones optimizadas, con emojis, secciones claras, llamadas a acción, hashtags relevantes (con #) y links integrados naturalmente.
+Idioma: ${idioma === 'es' ? 'Español' : 'English'}. NO incluyas texto extra fuera de la descripción. SOLO devuelve la descripción lista para pegar.`;
+    const user = `Genera una descripción optimizada para ${red} con estas características:
+Título: "${titulo}"
+Género/Categoría: ${genero}
+Duración: ${duracion}
+Resumen: ${resumen || 'Video de ' + genero}
+${linksStr}
+
+La descripción debe incluir:
+- Intro atractiva con emojis
+- Descripción del contenido (adaptada a duración ${duracion})
+- Sección de links con etiquetas claras
+- 15-20 hashtags relevantes con # al final
+- CTA (suscribir, like, comentar)
+Formato limpio, listo para copiar y pegar en ${red}.`;
+    const result = await callClaude(system, user);
+    document.getElementById('out-desc-text').textContent = result;
+    document.getElementById('out-desc').classList.add('visible');
+  } catch(e) {
+    showErr('err-desc', 'Error al conectar con la IA. Intenta de nuevo.');
+  }
+  setLoading('btn-desc', false);
+}
+
+async function generateHash() {
+  const tema = document.getElementById('h-tema').value.trim();
+  if (!tema) { showErr('err-hash', 'Escribe el tema de tu contenido primero.'); return; }
+  setLoading('btn-hash', true);
+  document.getElementById('out-hash').classList.remove('visible');
+  document.getElementById('hash-visual').innerHTML = '';
+  try {
+    const plat = document.getElementById('h-plat').value;
+    const cant = document.getElementById('h-cant').value;
+    const idioma = document.getElementById('h-idioma').value;
+    const system = `Eres un experto en SEO y crecimiento orgánico en redes sociales. Generas hashtags estratégicos optimizados para ${plat}.
+Responde SOLO con los hashtags separados por espacios, todos con #, sin explicaciones ni numeración. Idioma: ${idioma === 'mix' ? 'mezcla español e inglés estratégicamente' : idioma === 'es' ? 'español' : 'inglés'}.`;
+    const user = `Genera ${cant} para ${plat} sobre el tema: "${tema}".
+Incluye: hashtags virales, de nicho, de comunidad, trending y de marca. Mix de popularidad alta, media y baja para mejor alcance.`;
+    const result = await callClaude(system, user);
+    document.getElementById('out-hash-text').textContent = result;
+    document.getElementById('out-hash').classList.add('visible');
+    const tags = result.match(/#\w+/g) || [];
+    const visual = document.getElementById('hash-visual');
+    tags.slice(0, 30).forEach(tag => {
+      const span = document.createElement('span');
+      span.className = 'hashtag';
+      span.textContent = tag;
+      visual.appendChild(span);
+    });
+  } catch(e) {
+    showErr('err-hash', 'Error al conectar con la IA. Intenta de nuevo.');
+  }
+  setLoading('btn-hash', false);
+}
+
+function copyOut(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = '✓ copiado';
+    setTimeout(() => btn.textContent = 'copiar', 2000);
+  });
+}
+</script>
